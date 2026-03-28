@@ -1,0 +1,110 @@
+{
+  "name": "Workflow 2 — Chapter Generator",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-chapters",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Set the book_id you want to process chapters for\nconst book_id = 'YOUR_BOOK_ID_HERE';\nreturn [{ json: { book_id } }];"
+      },
+      "id": "set-book-id",
+      "name": "Set Book ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:5000/generate-all-chapters",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "book_id",
+              "value": "={{ $json.book_id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "generate-all-chapters",
+      "name": "Generate All Chapters",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [640, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\nconst chapters = result.results || [];\nconst successful = chapters.filter(c => c.status === 'generated').length;\nconst errors = chapters.filter(c => c.status === 'error').length;\n\nconsole.log(`Chapters generated: ${successful}, errors: ${errors}`);\nreturn [{ json: { ...result, successful, errors } }];"
+      },
+      "id": "process-results",
+      "name": "Process Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [860, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Book ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Book ID": {
+      "main": [
+        [
+          {
+            "node": "Generate All Chapters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate All Chapters": {
+      "main": [
+        [
+          {
+            "node": "Process Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1",
+  "meta": {
+    "instanceId": "book-gen-workflow-2"
+  },
+  "id": "workflow-2",
+  "tags": ["book-generation"]
+}

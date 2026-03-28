@@ -1,0 +1,114 @@
+{
+  "name": "Workflow 3 — Final Compiler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-compile",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Set the book_id and output format\nconst book_id = 'YOUR_BOOK_ID_HERE';\nconst format = 'both'; // docx, txt, or both\nreturn [{ json: { book_id, format } }];"
+      },
+      "id": "set-compile-params",
+      "name": "Set Compile Parameters",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:5000/compile-book",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "book_id",
+              "value": "={{ $json.book_id }}"
+            },
+            {
+              "name": "format",
+              "value": "={{ $json.format }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "compile-book",
+      "name": "Compile Book",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [640, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\nconsole.log('Book compiled:', result.title);\nconsole.log('Files:', result.files);\nreturn [{ json: result }];"
+      },
+      "id": "log-result",
+      "name": "Log Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [860, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Compile Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Compile Parameters": {
+      "main": [
+        [
+          {
+            "node": "Compile Book",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compile Book": {
+      "main": [
+        [
+          {
+            "node": "Log Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1",
+  "meta": {
+    "instanceId": "book-gen-workflow-3"
+  },
+  "id": "workflow-3",
+  "tags": ["book-generation"]
+}

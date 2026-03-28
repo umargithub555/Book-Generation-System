@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+supabase
+google-genai
+python-docx
+openpyxl
+pandas
+httpx
+aiosmtplib
+jinja2
